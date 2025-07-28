@@ -2,12 +2,18 @@ import { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { User, Play, Plus, Trash2, Users } from 'lucide-react-native';
+import { User, Play, Plus, Trash2, Users, UserPlus } from 'lucide-react-native';
 import { router } from 'expo-router';
 
 interface Player {
   id: string;
   name: string;
+}
+
+// Declaración de tipos para el objeto global
+declare global {
+  var gamePlayers: Player[] | undefined;
+  var currentPlayerIndex: number | undefined;
 }
 
 export default function HomeScreen() {
@@ -36,12 +42,31 @@ export default function HomeScreen() {
       name: newPlayerName.trim()
     };
 
-    setPlayers([...players, newPlayer]);
+    const updatedPlayers = [...players, newPlayer];
+    setPlayers(updatedPlayers);
     setNewPlayerName('');
+    
+    // Si ya estamos registrados, actualizar inmediatamente los jugadores globales
+    if (isRegistered) {
+      (global as any).gamePlayers = updatedPlayers;
+      console.log('Jugadores actualizados:', updatedPlayers);
+    }
   };
 
   const removePlayer = (playerId: string) => {
-    setPlayers(players.filter(player => player.id !== playerId));
+    const updatedPlayers = players.filter(player => player.id !== playerId);
+    setPlayers(updatedPlayers);
+    
+    // Si ya estamos registrados, actualizar inmediatamente los jugadores globales
+    if (isRegistered) {
+      (global as any).gamePlayers = updatedPlayers;
+      // Si eliminamos al jugador actual, resetear el índice
+      const currentIndex = (global as any).currentPlayerIndex || 0;
+      if (currentIndex >= updatedPlayers.length) {
+        (global as any).currentPlayerIndex = 0;
+      }
+      console.log('Jugadores actualizados:', updatedPlayers);
+    }
   };
 
   const startGame = () => {
@@ -52,12 +77,19 @@ export default function HomeScreen() {
 
     setIsRegistered(true);
     // Guardar los jugadores globalmente
-    global.gamePlayers = players;
-    global.currentPlayerIndex = 0;
+    (global as any).gamePlayers = players;
+    (global as any).currentPlayerIndex = 0;
+    
+    console.log('Jugadores guardados:', players); // Debug
     
     setTimeout(() => {
       router.push('/menu');
     }, 1500);
+  };
+
+  // Función para regresar a la pantalla de registro
+  const addMorePlayers = () => {
+    setIsRegistered(false);
   };
 
   if (isRegistered) {
@@ -73,6 +105,15 @@ export default function HomeScreen() {
             <Text style={styles.successTitle}>¡Jugadores Registrados!</Text>
             <Text style={styles.successSubtitle}>{players.length} participante{players.length > 1 ? 's' : ''}</Text>
             <Text style={styles.successMessage}>Preparando los juegos...</Text>
+            
+            {/* Botón para agregar más jugadores */}
+            <TouchableOpacity
+              style={styles.addMoreButton}
+              onPress={addMorePlayers}
+              activeOpacity={0.8}>
+              <UserPlus size={20} color="#8B5CF6" />
+              <Text style={styles.addMoreButtonText}>Agregar más jugadores</Text>
+            </TouchableOpacity>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -423,5 +464,28 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#FFFFFF',
     opacity: 0.8,
+    marginBottom: 30,
+  },
+  addMoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 25,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  addMoreButtonText: {
+    color: '#8B5CF6',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
   },
 });

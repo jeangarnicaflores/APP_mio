@@ -113,15 +113,6 @@ export default function MenuScreen() {
               );
             })}
           </View>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              Cada ruleta tiene 25 casillas únicas
-            </Text>
-            <Text style={styles.footerSubtext}>
-              ¡Gira y descubre qué te espera!
-            </Text>
-          </View>
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -277,21 +268,5 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: 'bold',
-  },
-  footer: {
-    alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 20,
-  },
-  footerText: {
-    color: '#D1D5DB',
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  footerSubtext: {
-    color: '#9CA3AF',
-    fontSize: 12,
-    textAlign: 'center',
   },
 });
