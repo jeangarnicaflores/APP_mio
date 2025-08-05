@@ -15,11 +15,17 @@ jobs:
         with:
           node-version: '18'
 
+      - name: Instala EAS CLI
+        run: npm install -g eas-cli
+
       - name: Instala dependencias
+        working-directory: project
         run: npm ci
 
       - name: Login a EAS
+        working-directory: project
         run: eas login --token ${{ secrets.EAS_TOKEN }}
 
       - name: Ejecuta build Android
+        working-directory: project
         run: eas build --platform android --non-interactive
