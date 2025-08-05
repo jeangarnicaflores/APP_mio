@@ -7,6 +7,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    # Define aquí tu token para que eas-cli lo use automáticamente
+    env:
+      EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+
     steps:
       - uses: actions/checkout@v3
 
@@ -22,10 +27,7 @@ jobs:
         working-directory: project
         run: npm ci
 
-      - name: Login a EAS
-        working-directory: project
-        run: eas login --token ${{ secrets.EAS_TOKEN }}
-
+      # Ya no necesitamos 'eas login'
       - name: Ejecuta build Android
         working-directory: project
         run: eas build --platform android --non-interactive
