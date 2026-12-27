@@ -1,147 +1,71 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert, Image } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { User, Play, Plus, Trash2, Users, UserPlus } from 'lucide-react-native';
+import { Play, Plus, Trash2 } from 'lucide-react-native';
 import { router } from 'expo-router';
-
-interface Player {
-  id: string;
-  name: string;
-}
-
-// Declaración de tipos para el objeto global
-declare global {
-  var gamePlayers: Player[] | undefined;
-  var currentPlayerIndex: number | undefined;
-}
+import Logo from '@/components/Logo';
+import SoundButton from '@/components/SoundButton';
+import { brandGradient } from '@/constants/brand';
+import { MAX_PLAYERS, useGame } from '@/context/GameContext';
 
 export default function HomeScreen() {
-  const [players, setPlayers] = useState<Player[]>([]);
+  const { players, started, dispatch } = useGame();
   const [newPlayerName, setNewPlayerName] = useState('');
-  const [isRegistered, setIsRegistered] = useState(false);
+  const [error, setError] = useState('');
+
+  const name = newPlayerName.trim();
+  const isFull = players.length >= MAX_PLAYERS;
+  const canAdd = name.length >= 2 && !isFull;
 
   const addPlayer = () => {
-    if (newPlayerName.trim().length < 2) {
-      Alert.alert('Error', 'Por favor ingresa un nombre válido (mínimo 2 caracteres)');
+    if (isFull) {
+      setError(`Máximo ${MAX_PLAYERS} jugadores permitidos`);
       return;
     }
-
-    if (players.length >= 15) {
-      Alert.alert('Límite alcanzado', 'Máximo 15 jugadores permitidos');
+    if (name.length < 2) {
+      setError('Ingresa un nombre de al menos 2 caracteres');
       return;
     }
-
-    if (players.some(player => player.name.toLowerCase() === newPlayerName.trim().toLowerCase())) {
-      Alert.alert('Error', 'Ya existe un jugador con ese nombre');
+    if (players.some((player) => player.name.toLowerCase() === name.toLowerCase())) {
+      setError('Ya existe un jugador con ese nombre');
       return;
     }
-
-    const newPlayer: Player = {
-      id: Date.now().toString(),
-      name: newPlayerName.trim()
-    };
-
-    const updatedPlayers = [...players, newPlayer];
-    setPlayers(updatedPlayers);
+    dispatch({ type: 'add', name });
     setNewPlayerName('');
-    
-    // Si ya estamos registrados, actualizar inmediatamente los jugadores globales
-    if (isRegistered) {
-      (global as any).gamePlayers = updatedPlayers;
-      console.log('Jugadores actualizados:', updatedPlayers);
-    }
+    setError('');
   };
 
-  const removePlayer = (playerId: string) => {
-    const updatedPlayers = players.filter(player => player.id !== playerId);
-    setPlayers(updatedPlayers);
-    
-    // Si ya estamos registrados, actualizar inmediatamente los jugadores globales
-    if (isRegistered) {
-      (global as any).gamePlayers = updatedPlayers;
-      // Si eliminamos al jugador actual, resetear el índice
-      const currentIndex = (global as any).currentPlayerIndex || 0;
-      if (currentIndex >= updatedPlayers.length) {
-        (global as any).currentPlayerIndex = 0;
-      }
-      console.log('Jugadores actualizados:', updatedPlayers);
-    }
+  const removePlayer = (id: string) => {
+    dispatch({ type: 'remove', id });
+    setError('');
   };
 
   const startGame = () => {
-    if (players.length === 0) {
-      Alert.alert('Error', 'Debes registrar al menos un jugador');
-      return;
-    }
-
-    setIsRegistered(true);
-    // Guardar los jugadores globalmente
-    (global as any).gamePlayers = players;
-    (global as any).currentPlayerIndex = 0;
-    
-    console.log('Jugadores guardados:', players); // Debug
-    
-    setTimeout(() => {
-      router.push('/menu');
-    }, 1500);
+    dispatch({ type: 'start' });
+    router.push('/menu');
   };
-
-  // Función para regresar a la pantalla de registro
-  const addMorePlayers = () => {
-    setIsRegistered(false);
-  };
-
-  if (isRegistered) {
-    return (
-      <LinearGradient
-        colors={['#8B5CF6', '#EC4899']}
-        style={styles.container}>
-        <SafeAreaView style={styles.safeArea}>
-          <View style={styles.successContainer}>
-            <View style={styles.successIcon}>
-              <Users size={48} color="#FFFFFF" />
-            </View>
-            <Text style={styles.successTitle}>¡Jugadores Registrados!</Text>
-            <Text style={styles.successSubtitle}>{players.length} participante{players.length > 1 ? 's' : ''}</Text>
-            <Text style={styles.successMessage}>Preparando los juegos...</Text>
-            
-            {/* Botón para agregar más jugadores */}
-            <TouchableOpacity
-              style={styles.addMoreButton}
-              onPress={addMorePlayers}
-              activeOpacity={0.8}>
-              <UserPlus size={20} color="#8B5CF6" />
-              <Text style={styles.addMoreButtonText}>Agregar más jugadores</Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
-    );
-  }
 
   return (
     <LinearGradient
-      colors={['#8B5CF6', '#EC4899']}
+      {...brandGradient}
       style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.scrollView}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
+            <View style={styles.sound}>
+              <SoundButton />
+            </View>
             <View style={styles.header}>
-              <Image 
-                source={require('@/assets/images/1.png')} 
-                style={styles.logo}
-                resizeMode="contain"
-              />
+              <Logo />
               <Text style={styles.subtitle}>¡Gira la ruleta y diviértete!</Text>
             </View>
 
             <View style={styles.registrationCard}>
-              <View style={styles.iconContainer}>
-                <Users size={40} color="#8B5CF6" />
-              </View>
-              
-              <Text style={styles.cardTitle}>Registro de Participantes</Text>
+              <Text style={styles.cardTitle}>¿Quiénes juegan?</Text>
               <Text style={styles.cardSubtitle}>Registra de 1 a 15 jugadores</Text>
 
               <View style={styles.inputSection}>
@@ -151,7 +75,10 @@ export default function HomeScreen() {
                     placeholder="Nombre del jugador"
                     placeholderTextColor="#9CA3AF"
                     value={newPlayerName}
-                    onChangeText={setNewPlayerName}
+                    onChangeText={(text) => {
+                      setNewPlayerName(text);
+                      setError('');
+                    }}
                     maxLength={20}
                     autoCapitalize="words"
                     onSubmitEditing={addPlayer}
@@ -159,16 +86,17 @@ export default function HomeScreen() {
                   <TouchableOpacity
                     style={[
                       styles.addButton,
-                      (newPlayerName.trim().length < 2 || players.length >= 15) && styles.addButtonDisabled
+                      !canAdd && styles.addButtonDisabled
                     ]}
                     onPress={addPlayer}
-                    disabled={newPlayerName.trim().length < 2 || players.length >= 15}>
+                    disabled={!canAdd}>
                     <Plus size={20} color="#FFFFFF" />
                   </TouchableOpacity>
                 </View>
 
+                {error !== '' && <Text style={styles.error}>{error}</Text>}
                 <Text style={styles.playerCount}>
-                  {players.length}/15 jugadores registrados
+                  {players.length}/{MAX_PLAYERS} jugadores registrados
                 </Text>
               </View>
 
@@ -203,13 +131,23 @@ export default function HomeScreen() {
                 onPress={startGame}
                 disabled={players.length === 0}>
                 <Play size={20} color="#FFFFFF" />
-                <Text style={styles.startButtonText}>Iniciar Juego</Text>
+                <Text style={styles.startButtonText}>
+                  {started ? 'Continuar Juego' : 'Iniciar Juego'}
+                </Text>
               </TouchableOpacity>
+
+              {started && (
+                <TouchableOpacity
+                  style={styles.restartButton}
+                  onPress={() => dispatch({ type: 'restart' })}>
+                  <Text style={styles.restartButtonText}>Reiniciar turnos y rondas</Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             <View style={styles.footer}>
               <Text style={styles.footerText}>
-                Sistema de turnos automático • 3 modalidades de juego
+                Turnos automáticos • 3 modos de juego
               </Text>
             </View>
           </View>
@@ -234,28 +172,26 @@ const styles = StyleSheet.create({
     minHeight: '100%',
     justifyContent: 'center',
   },
+  sound: {
+    position: 'absolute',
+    top: 12,
+    right: 16,
+    zIndex: 1,
+  },
   header: {
     alignItems: 'center',
-    marginBottom: 30,
-  },
-  logo: {
-    width: 280,
-    height: 120,
     marginBottom: 16,
   },
   subtitle: {
     fontSize: 18,
-    color: '#FFFFFF',
+    color: '#312E81',
     textAlign: 'center',
-    fontWeight: '600',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    fontWeight: '700',
   },
   registrationCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    padding: 30,
+    padding: 24,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: {
@@ -265,15 +201,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 20,
     elevation: 10,
-    marginBottom: 20,
-  },
-  iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#F3E8FF',
-    justifyContent: 'center',
-    alignItems: 'center',
     marginBottom: 20,
   },
   cardTitle: {
@@ -287,7 +214,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6B7280',
     textAlign: 'center',
-    marginBottom: 30,
+    marginBottom: 16,
   },
   inputSection: {
     width: '100%',
@@ -300,6 +227,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     height: 56,
     backgroundColor: '#F9FAFB',
     borderRadius: 12,
@@ -434,58 +362,19 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
-  successContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  error: {
+    fontSize: 14,
+    color: '#DC2626',
+    textAlign: 'center',
+    marginBottom: 4,
   },
-  successIcon: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 30,
+  restartButton: {
+    marginTop: 12,
+    padding: 12,
   },
-  successTitle: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  successSubtitle: {
-    fontSize: 24,
-    color: '#FFFFFF',
-    marginBottom: 20,
-    opacity: 0.9,
-  },
-  successMessage: {
-    fontSize: 16,
-    color: '#FFFFFF',
-    opacity: 0.8,
-    marginBottom: 30,
-  },
-  addMoreButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 25,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  addMoreButtonText: {
-    color: '#8B5CF6',
-    fontSize: 16,
+  restartButtonText: {
+    color: '#7C3AED',
+    fontSize: 14,
     fontWeight: '600',
-    marginLeft: 8,
   },
 });

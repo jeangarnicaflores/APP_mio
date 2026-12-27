@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="project/assets/images/1.png" alt="Bebetón" width="600">
+  <img src="assets/images/1.png" alt="Bebetón" width="600">
 </p>
 
 # Bebetón
@@ -27,7 +27,7 @@ Cada modo trae 25 retos.
 
 ## Tecnologías
 
-- React Native 0.79 y Expo 53
+- React Native 0.88 y Expo 58
 - TypeScript
 - Expo Router
 - React Native SVG
@@ -36,17 +36,21 @@ Cada modo trae 25 retos.
 ## Cómo ejecutarlo
 
     git clone https://github.com/jeangarnicaflores/bebeton.git
-    cd bebeton/project
+    cd bebeton
     npm install
     npx expo start
 
 ## Estructura
 
-    project/
+    bebeton/
       app/          Pantallas y navegación
-      components/   Ruleta
-      data/         Datos del juego
-      assets/       Imágenes
+      components/   Ruleta, tarjeta de resultado y piezas de pantalla
+      constants/    Colores de marca
+      context/      Jugadores, turnos y rondas
+      data/         Modos y retos
+      hooks/        Utilidades de React
+      assets/       Imágenes y sonidos
+      scripts/      Generador de sonidos
 
 ## Autor
 
